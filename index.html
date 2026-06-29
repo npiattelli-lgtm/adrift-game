@@ -98,6 +98,19 @@
       text-shadow: 0 0 12px rgba(150,180,220,0.25);
     }
     .flashback button { background: #1a1626; border-color: #6a5a7a; }
+
+    /* Main menu — the first thing you see, before a run begins. */
+    .menu-modal { max-width: 440px; text-align: center; }
+    .menu-modal h1 {
+      margin: 0 0 6px; font-size: 46px; letter-spacing: 10px;
+      color: #ffd27f; text-shadow: 0 0 24px rgba(255,210,127,0.35);
+    }
+    .menu-tag { color: #9fb4c6; font-style: italic; line-height: 1.6; }
+    .menu-help {
+      text-align: left; font-size: 12px; color: #8aa0b4; line-height: 1.6;
+      border-top: 1px solid #243443; margin-top: 16px; padding-top: 12px;
+    }
+    .menu-help[hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -116,6 +129,28 @@
       <div id="memories"></div>
     </div>
   </div>
+  <!-- Main menu. Shown at load; "New Game" hands off to startGame() in main.js. -->
+  <div id="menu" class="overlay menu-overlay">
+    <div class="modal menu-modal">
+      <h1>ADRIFT</h1>
+      <p class="menu-tag">
+        You wake on a raft. The ocean is endless, and you remember nothing.
+        Stay alive, recover who you are, and find the way home.
+      </p>
+      <div class="choices">
+        <button id="new-game">New Game ▸</button>
+        <button id="how-to">How to Play</button>
+      </div>
+      <div id="how-to-body" class="menu-help" hidden>
+        Click the water to set a heading, then <b>Advance Turn</b> (or press
+        Space) to drift a little further. Each turn costs food and water.
+        Watch the sea — its character changes by direction, and reading it is
+        how you'll deduce which way is home. The longer you survive, the more
+        you remember.
+      </div>
+    </div>
+  </div>
+
   <script src="main.js"></script>
 </body>
 </html>

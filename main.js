@@ -41,7 +41,7 @@ const game = {
   flashQueue: [],               // pending cinematic reveals, shown one at a time
   alive: true,
   won: false,
-  paused: false,                // the intro flashback (queued at boot) sets the pause
+  paused: true,                 // starts paused: the main menu blocks play until New Game
   reached: {},
 };
 
@@ -1352,19 +1352,36 @@ function rng() { return Math.random(); }
 // ===========================================================================
 // BOOT
 // ===========================================================================
-// Each run you ARE someone — chosen at random, and hidden from you. Who you are
-// decides your hidden skill AND which way your destination lies.
-game.persona = PERSONAS[Math.floor(Math.random() * PERSONAS.length)];
-
+// At load we draw the world and bring up the menu, but DON'T start a run yet.
+// game.paused is true, so input stays inert behind the menu overlay.
 buildBars();
 updateUI();
 renderInventory();
 requestAnimationFrame(frame);
 
-// The intro plants amnesia and a goal — but NOT a direction. You must deduce it.
-queueFlashback([
-  "You don't know your name. You don't know how you came to be here.",
-  "Only the raft, the empty sea, and the certainty that you were going somewhere — that someone is waiting.",
-  "Stay alive. The more you survive, the more you'll remember: who you are, and which way is home.",
-  "Watch the water. The sea itself will tell you the way, if you learn to read it.",
-]);
+// Begin an actual run. Called when the player chooses New Game. Picks the hidden
+// persona (which decides your skill AND which way home lies), lifts the pause,
+// then plays the intro flashback — which re-pauses itself until dismissed.
+function startGame() {
+  // Each run you ARE someone — chosen at random, and hidden from you.
+  game.persona = PERSONAS[Math.floor(Math.random() * PERSONAS.length)];
+  game.paused = false;
+
+  // The intro plants amnesia and a goal — but NOT a direction. You must deduce it.
+  queueFlashback([
+    "You don't know your name. You don't know how you came to be here.",
+    "Only the raft, the empty sea, and the certainty that you were going somewhere — that someone is waiting.",
+    "Stay alive. The more you survive, the more you'll remember: who you are, and which way is home.",
+    "Watch the water. The sea itself will tell you the way, if you learn to read it.",
+  ]);
+}
+
+// ---- Menu wiring ----------------------------------------------------------
+document.getElementById("new-game").addEventListener("click", () => {
+  document.getElementById("menu").remove();
+  startGame();
+});
+document.getElementById("how-to").addEventListener("click", () => {
+  const body = document.getElementById("how-to-body");
+  body.hidden = !body.hidden;
+});
