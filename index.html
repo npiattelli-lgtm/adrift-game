@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Adrift — Prototype</title>
+  <style>
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 50% 0%, #10202c, #060a10 70%);
+      color: #d8e0ea;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 20px;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+    #stage { display: flex; gap: 22px; align-items: flex-start; }
+    canvas {
+      border-radius: 6px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+      cursor: crosshair;
+    }
+    #panel { width: 240px; display: flex; flex-direction: column; gap: 12px; }
+    .bar-wrap { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+    .bar-label { display: flex; justify-content: space-between; margin-bottom: 3px; color: #9ab; }
+    .bar-track { height: 10px; background: #0c151d; border: 1px solid #243443; border-radius: 5px; overflow: hidden; }
+    .bar-fill { height: 100%; transition: width 0.25s ease; }
+    #day { font-size: 20px; font-weight: bold; letter-spacing: 2px; }
+    button {
+      background: #182734; color: #e6eef6; border: 1px solid #3a566e;
+      padding: 10px; font-family: inherit; font-size: 14px; cursor: pointer;
+      border-radius: 4px; transition: background 0.15s;
+    }
+    button:hover { background: #243c4e; }
+    #log { font-size: 12px; color: #8aa0b4; min-height: 34px; line-height: 1.5; font-style: italic; }
+    .hint { font-size: 11px; color: #56707f; }
+
+    /* Recovered memory fragments. */
+    #memories { margin-top: 4px; display: flex; flex-direction: column; gap: 6px; }
+    .mem-title { font-size: 11px; letter-spacing: 2px; color: #7a8ea0; text-transform: uppercase; }
+    .mem {
+      font-size: 11px; color: #b9c8d6; line-height: 1.4; font-style: italic;
+      border-left: 2px solid #b07ad0; padding-left: 8px;
+    }
+
+    /* Objective + weather/current status lines. */
+    #objective {
+      font-size: 13px; color: #ffd27f; letter-spacing: 1px; font-weight: bold;
+      border: 1px solid #5a4a2a; background: rgba(255,210,127,0.06);
+      padding: 7px 9px; border-radius: 4px;
+    }
+    #status { font-size: 12px; color: #9fb4c6; letter-spacing: 0.5px; }
+
+    /* Inventory items. */
+    #inventory, #skills { display: flex; flex-direction: column; gap: 5px; }
+    .item { font-size: 12px; color: #cfdae6; display: flex; flex-direction: column; }
+    .item span { font-size: 10px; color: #6f8696; }
+    #skills .item { color: #ffe2a0; }
+    #skills .item span { color: #b79a64; }
+
+    /* Modal used for both events and flashbacks. */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(3, 6, 10, 0.82);
+      display: flex; align-items: center; justify-content: center;
+      animation: fade 0.4s ease;
+    }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .modal {
+      background: #101a24; border: 1px solid #3a526a; border-radius: 6px;
+      padding: 26px; max-width: 400px; box-shadow: 0 12px 50px rgba(0,0,0,0.7);
+    }
+    .modal h3 { margin: 0 0 12px; color: #ffd27f; letter-spacing: 1px; }
+    .modal p { font-size: 14px; line-height: 1.6; color: #c4d2e0; margin: 0 0 10px; }
+    .choices { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+
+    /* Result view shown after a choice — explains exactly what happened. */
+    .result-head {
+      font-size: 13px; font-weight: bold; letter-spacing: 1px;
+      padding: 8px 10px; border-radius: 4px; margin-bottom: 12px;
+    }
+    .result-head.bad { color: #ffb4a0; background: rgba(224,90,90,0.14); border: 1px solid #6a2e2e; }
+    .deltas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .delta {
+      font-size: 12px; padding: 3px 8px; border-radius: 12px; letter-spacing: 0.5px;
+    }
+    .delta.up   { color: #a8e6c0; background: rgba(76,175,120,0.14); border: 1px solid #2e5a40; }
+    .delta.down { color: #f0b0a4; background: rgba(224,90,90,0.12); border: 1px solid #5a3030; }
+
+    /* Flashbacks get a distinct cold, dreamlike treatment. */
+    .flashback .modal {
+      background: #0b1016; border-color: #6a5a7a;
+    }
+    .flashback .modal p {
+      color: #cfe0ec; font-style: italic; text-align: center;
+      text-shadow: 0 0 12px rgba(150,180,220,0.25);
+    }
+    .flashback button { background: #1a1626; border-color: #6a5a7a; }
+  </style>
+</head>
+<body>
+  <div id="day">Day 1</div>
+  <div id="stage">
+    <canvas id="ocean" width="480" height="480"></canvas>
+    <div id="panel">
+      <div id="objective">▲ Make for the NORTH</div>
+      <div id="bars"></div>
+      <div id="status">Clear skies</div>
+      <button id="advance">Advance Turn ▸ (Space)</button>
+      <div id="log">You wake on a raft. The ocean is endless.</div>
+      <div class="hint">Click the water to set a heading, then Advance. North is up.</div>
+      <div id="skills"></div>
+      <div id="inventory"></div>
+      <div id="memories"></div>
+    </div>
+  </div>
+  <script src="main.js"></script>
+</body>
+</html>
